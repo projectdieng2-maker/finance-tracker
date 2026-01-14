@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Tracker Pro - @Sambia21</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background-color: #f0f2f5; display: flex; flex-direction: column; }
+        
+        /* HEADER 2 BARIS */
+        .header { 
+            background: #1a73e8; 
+            color: white; 
+            padding: 25px 20px; 
+            text-align: center; 
+            margin-bottom: 20px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+        }
+        .header h1 { 
+            margin: 0; 
+            font-size: 2.5em; 
+            font-weight: 800;
+            letter-spacing: 1px;
+            line-height: 1;
+        }
+        .header .subtitle { 
+            display: block;
+            font-style: italic; 
+            font-size: 0.4em; 
+            font-weight: 300;
+            letter-spacing: 4.8px; 
+            margin-top: 8px;
+            text-transform: uppercase;
+        }
+
+        .main-layout { display: flex; gap: 20px; padding: 0 20px; flex-wrap: wrap; align-items: flex-start; }
+        .sidebar { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 15px; }
+        .card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        
+        /* Kalender */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .day-name { font-weight: bold; font-size: 0.75em; color: #666; padding-bottom: 5px; }
+        .cal-day { padding: 8px 2px; cursor: pointer; border-radius: 4px; font-size: 0.8em; border: 1px solid #eee; transition: 0.2s; }
+        .cal-day:hover { background: #e8f0fe; }
+        .cal-active { border: 2px solid #1a73e8; font-weight: bold; background: #e8f0fe; }
+
+        .content { flex: 3; min-width: 600px; }
+        .grid-input { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-weight: bold; margin-bottom: 3px; font-size: 0.85em; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        
+        .btn { padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; width: 100%; transition: 0.3s; }
+        .btn-add { background: #28a745; margin-bottom: 10px; }
+        .btn-update { background: #f39c12; margin-bottom: 10px; display: none; }
+        .btn-export { background: #17a2b8; }
+        .btn-danger { background: #dc3545; padding: 8px 12px; font-size: 0.8em; width: auto; display: none; }
+
+        /* Search & Table */
+        .search-input { width: 100%; padding: 10px; border: 2px solid #1a73e8; border-radius: 6px; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85em; }
+        th, td { border-bottom: 1px solid #eee; padding: 12px; text-align: left; }
+        .text-masuk { color: #28a745; font-weight: bold; }
+        .text-keluar { color: #dc3545; font-weight: bold; }
+        
+        .insight-box { padding: 12px; border-radius: 8px; font-size: 0.9em; border-left: 5px solid #ccc; }
+        .insight-good { background: #e8f5e9; color: #2e7d32; border-left-color: #2e7d32; }
+        .insight-bad { background: #ffebee; color: #c62828; border-left-color: #c62828; }
+        .btn-edit { color: #f39c12; border: none; background: none; cursor: pointer; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>
+        <strong>FINANCE TRACKER PRO</strong>
+        <span class="subtitle">Provide By Saeful Ambia</span>
+    </h1>
+</div>
+
+<div class="main-layout">
+    <div class="sidebar">
+        <div class="card">
+            <div class="calendar-header">
+                <button onclick="prevMonth()">❮</button>
+                <strong id="monthLabel">Bulan Tahun</strong>
+                <button onclick="nextMonth()">❯</button>
+            </div>
+            <div class="calendar-grid">
+                <div class="day-name">Min</div><div class="day-name">Sen</div><div class="day-name">Sel</div>
+                <div class="day-name">Rab</div><div class="day-name">Kam</div><div class="day-name">Jum</div><div class="day-name">Sab</div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <button onclick="resetFilter()" style="width:100%; margin-top:10px; cursor:pointer; background:none; border:1px solid #1a73e8; color:#1a73e8; border-radius:4px; padding:5px;">Lihat Semua Data</button>
+        </div>
+
+        <div class="card">
+            <h4 style="margin:0 0 10px 0; text-align:center;">Analisa Keuangan</h4>
+            <div id="aiInsight" class="insight-box">Belum ada data.</div>
+        </div>
+
+        <div class="card">
+            <h4 style="margin:0 0 10px 0; text-align:center;">Grafik Pengeluaran</h4>
+            <div style="height: 200px;"><canvas id="myChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="card">
+            <div class="grid-input">
+                <input type="hidden" id="editId">
+                <div>
+                    <div class="form-group"><label>📅 Tanggal</label><input type="date" id="date"></div>
+                    <div class="form-group"><label>📝 Keterangan</label><input type="text" id="desc" placeholder="Contoh: Beli Makan"></div>
+                    <div class="form-group"><label>💰 Nominal</label><input type="number" id="amount" placeholder="0"></div>
+                </div>
+                <div>
+                    <div class="form-group">
+                        <label>⚙️ Jenis Transaksi</label>
+                        <select id="expenseType" onchange="updateCategories()">
+                            <option value="" disabled selected>-- Pilih Jenis --</option>
+                            <option value="Masuk">Pemasukan (Cash In)</option>
+                            <option value="Keluar">Pengeluaran (Cash Out)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>📂 Kategori</label>
+                        <select id="category">
+                            <option value="" disabled selected>-- Pilih Jenis Dahulu --</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>📎 Ganti Lampiran (Opsional)</label><input type="file" id="attachment"></div>
+                </div>
+            </div>
+            <button id="btnAdd" class="btn btn-add" onclick="addData()">Tambah Transaksi</button>
+            <button id="btnUpdate" class="btn btn-update" onclick="saveEdit()">Simpan Perubahan</button>
+            <button class="btn btn-export" onclick="exportToExcel()">📥 Export ke Excel (.csv)</button>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Cari keterangan atau kategori..." onkeyup="updateUI()">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)"> <strong>Pilih Semua</strong>
+                    <button id="btnDeleteBatch" class="btn btn-danger" onclick="deleteBatch()">🗑️ Hapus Terpilih</button>
+                </div>
+                <h3 id="totalDisplay" style="margin:0;">Saldo: Rp 0</h3>
+            </div>
+
+            <table id="mainTable">
+                <thead>
+                    <tr>
+                        <th>Pilih</th>
+                        <th>Tanggal</th>
+                        <th>Keterangan</th>
+                        <th>Kategori</th>
+                        <th>Nominal</th>
+                        <th>Bukti</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let transactions = JSON.parse(localStorage.getItem('financeProV10')) || [];
+    let currentViewDate = new Date();
+    let selectedDateFilter = null;
+    let myChart;
+
+    document.getElementById('date').valueAsDate = new Date();
+
+    function updateCategories(selectedCat = null) {
+        const type = document.getElementById('expenseType').value;
+        const catSelect = document.getElementById('category');
+        catSelect.innerHTML = '<option value="" disabled selected>-- Pilih Kategori --</option>';
+
+        if (type === 'Masuk') {
+            catSelect.innerHTML += `
+                <optgroup label="Pemasukan">
+                    <option value="Active Income">Active Income (Gaji/Bonus)</option>
+                    <option value="Pasif Income">Pasif Income</option>
+                </optgroup>`;
+        } else if (type === 'Keluar') {
+            catSelect.innerHTML += `
+                <optgroup label="Kebutuhan">
+                    <option value="Makanan">Makanan</option>
+                    <option value="Utilitas">Utilitas</option>
+                    <option value="Transportasi">Transportasi</option>
+                </optgroup>
+                <optgroup label="Keinginan">
+                    <option value="Gaya Hidup">Gaya Hidup</option>
+                    <option value="Hiburan">Hiburan</option>
+                </optgroup>`;
+        }
+        if(selectedCat) catSelect.value = selectedCat;
+    }
+
+    function addData() {
+        const type = document.getElementById('expenseType').value;
+        const cat = document.getElementById('category').value;
+        const fileInput = document.getElementById('attachment');
+        if(!type || !cat) return alert("Pilih Jenis & Kategori!");
+
+        const save = (fileData = null) => {
+            const data = {
+                id: Date.now(),
+                date: document.getElementById('date').value,
+                desc: document.getElementById('desc').value,
+                amount: document.getElementById('amount').value,
+                cat: cat,
+                type: type,
+                file: fileData
+            };
+            if(!data.desc || !data.amount) return alert("Isi data lengkap!");
+            transactions.push(data);
+            clearForm();
+            updateUI();
+        };
+
+        if (fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.readAsDataURL(fileInput.files[0]);
+            reader.onload = () => save(reader.result);
+        } else { save(); }
+    }
+
+    // FUNGSI EDIT
+    function editData(id) {
+        const t = transactions.find(item => item.id === id);
+        if(!t) return;
+
+        document.getElementById('editId').value = t.id;
+        document.getElementById('date').value = t.date;
+        document.getElementById('desc').value = t.desc;
+        document.getElementById('amount').value = t.amount;
+        document.getElementById('expenseType').value = t.type;
+        updateCategories(t.cat);
+
+        document.getElementById('btnAdd').style.display = 'none';
+        document.getElementById('btnUpdate').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function saveEdit() {
+        const id = parseInt(document.getElementById('editId').value);
+        const index = transactions.findIndex(t => t.id === id);
+        const fileInput = document.getElementById('attachment');
+
+        const updateAction = (fileData = null) => {
+            transactions[index].date = document.getElementById('date').value;
+            transactions[index].desc = document.getElementById('desc').value;
+            transactions[index].amount = document.getElementById('amount').value;
+            transactions[index].type = document.getElementById('expenseType').value;
+            transactions[index].cat = document.getElementById('category').value;
+            if(fileData) transactions[index].file = fileData;
+
+            clearForm();
+            updateUI();
+            alert("Data berhasil diperbarui!");
+        };
+
+        if (fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.readAsDataURL(fileInput.files[0]);
+            reader.onload = () => updateAction(reader.result);
+        } else { updateAction(); }
+    }
+
+    function clearForm() {
+        document.getElementById('editId').value = '';
+        document.getElementById('desc').value = '';
+        document.getElementById('amount').value = '';
+        document.getElementById('attachment').value = '';
+        document.getElementById('btnAdd').style.display = 'block';
+        document.getElementById('btnUpdate').style.display = 'none';
+        document.getElementById('date').valueAsDate = new Date();
+    }
+
+    function updateUI() {
+        const tbody = document.querySelector('#mainTable tbody');
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        tbody.innerHTML = '';
+        let totalIn = 0, totalOut = 0;
+        let catStats = {};
+
+        let filtered = transactions.filter(t => {
+            const matchDate = selectedDateFilter ? t.date === selectedDateFilter : true;
+            const matchSearch = t.desc.toLowerCase().includes(searchTerm) || t.cat.toLowerCase().includes(searchTerm);
+            return matchDate && matchSearch;
+        });
+
+        filtered.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(t => {
+            const row = tbody.insertRow();
+            const isIn = t.type === 'Masuk';
+            const amt = parseInt(t.amount);
+            
+            if(isIn) totalIn += amt; else { totalOut += amt; catStats[t.cat] = (catStats[t.cat] || 0) + amt; }
+
+            row.innerHTML = `
+                <td><input type="checkbox" class="row-checkbox" value="${t.id}" onclick="toggleDeleteButton()"></td>
+                <td>${t.date}</td>
+                <td>${t.desc}</td>
+                <td>${t.cat}</td>
+                <td class="${isIn?'text-masuk':'text-keluar'}">Rp ${amt.toLocaleString()}</td>
+                <td>${t.file ? `<button onclick="viewFile('${t.id}')">👁️</button>` : '-'}</td>
+                <td><button class="btn-edit" onclick="editData(${t.id})">📝</button></td>
+            `;
+        });
+
+        document.getElementById('totalDisplay').innerText = `Saldo: Rp ${(totalIn - totalOut).toLocaleString()}`;
+        localStorage.setItem('financeProV10', JSON.stringify(transactions));
+        renderCalendar();
+        updateChart(catStats);
+        generateInsight(totalIn, totalOut);
+        toggleDeleteButton();
+    }
+
+    function toggleSelectAll(source) {
+        const checkboxes = document.querySelectorAll('.row-checkbox');
+        checkboxes.forEach(cb => cb.checked = source.checked);
+        toggleDeleteButton();
+    }
+
+    function toggleDeleteButton() {
+        const checked = document.querySelectorAll('.row-checkbox:checked').length;
+        const btn = document.getElementById('btnDeleteBatch');
+        btn.style.display = checked > 0 ? 'inline-block' : 'none';
+        btn.innerText = `🗑️ Hapus ${checked}`;
+    }
+
+    function deleteBatch() {
+        if(!confirm("Hapus data terpilih?")) return;
+        const selectedIds = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => parseInt(cb.value));
+        transactions = transactions.filter(t => !selectedIds.includes(t.id));
+        document.getElementById('selectAll').checked = false;
+        updateUI();
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        const year = currentViewDate.getFullYear();
+        const month = currentViewDate.getMonth();
+        document.getElementById('monthLabel').innerText = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(currentViewDate);
+        grid.innerHTML = '';
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for(let i=0; i<firstDay; i++) grid.innerHTML += `<div></div>`;
+        for(let d=1; d<=daysInMonth; d++) {
+            const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            grid.innerHTML += `<div class="cal-day ${selectedDateFilter===dateStr?'cal-active':''}" onclick="selectedDateFilter='${dateStr}'; updateUI();">${d}</div>`;
+        }
+    }
+
+    function generateInsight(income, expense) {
+        const div = document.getElementById('aiInsight');
+        if (income === 0 && expense === 0) return div.innerHTML = "Belum ada data.";
+        let ratio = income > 0 ? (expense / income * 100).toFixed(1) : 100;
+        div.innerHTML = `<strong>Rasio:</strong> ${ratio}% pengeluaran. <br> ${ratio > 70 ? '⚠️ Kurangi jajan!' : '✅ Keuangan aman.'}`;
+        div.className = `insight-box ${ratio > 70 ? 'insight-bad' : 'insight-good'}`;
+    }
+
+    function updateChart(stats) {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(stats),
+                datasets: [{ data: Object.values(stats), backgroundColor: ['#FF6384','#36A2EB','#FFCE56','#4BC0C0','#9966FF'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    function viewFile(id) {
+        const item = transactions.find(t => t.id == id);
+        const newTab = window.open();
+        newTab.document.write(`<iframe src="${item.file}" frameborder="0" style="width:100%; height:100%;"></iframe>`);
+    }
+
+    function exportToExcel() {
+        let csv = "Tanggal,Keterangan,Kategori,Nominal\n";
+        transactions.forEach(t => csv += `${t.date},${t.desc},${t.cat},${t.amount}\n`);
+        const link = document.createElement("a");
+        link.href = encodeURI("data:text/csv;charset=utf-8," + csv);
+        link.download = "Laporan_Keuangan.csv";
+        link.click();
+    }
+
+    function prevMonth() { currentViewDate.setMonth(currentViewDate.getMonth()-1); renderCalendar(); }
+    function nextMonth() { currentViewDate.setMonth(currentViewDate.getMonth()+1); renderCalendar(); }
+    function resetFilter() { selectedDateFilter = null; updateUI(); }
+
+    updateUI();
+</script>
+</body>
+</html>
